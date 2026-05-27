@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Email Classifier — Renewal / Update / Cancellation</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.10.0/dist/tabler-icons.min.css"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f5f4f0;
+      --surface: #ffffff;
+      --surface2: #f0efe9;
+      --border: rgba(0,0,0,0.10);
+      --border-strong: rgba(0,0,0,0.18);
+      --text: #1a1a18;
+      --text-muted: #6b6b66;
+      --text-hint: #9e9e99;
+      --radius-md: 8px;
+      --radius-lg: 14px;
+      --renewal-bg: #eaf3de; --renewal-text: #3b6d11;
+      --update-bg: #e6f1fb; --update-text: #185fa5;
+      --cancel-bg: #fcebeb; --cancel-text: #a32d2d;
+      --font: 'Georgia', serif;
+      --font-ui: system-ui, -apple-system, sans-serif;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #181816;
+        --surface: #232320;
+        --surface2: #2a2a27;
+        --border: rgba(255,255,255,0.08);
+        --border-strong: rgba(255,255,255,0.15);
+        --text: #f0efe9;
+        --text-muted: #a0a09a;
+        --text-hint: #6b6b66;
+        --renewal-bg: #173404; --renewal-text: #c0dd97;
+        --update-bg: #042c53; --update-text: #b5d4f4;
+        --cancel-bg: #501313; --cancel-text: #f7c1c1;
+      }
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-ui);
+      min-height: 100vh;
+      padding: 2rem 1rem;
+    }
+
+    .wrapper {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    header {
+      margin-bottom: 2rem;
+    }
+
+    header h1 {
+      font-family: var(--font);
+      font-size: 26px;
+      font-weight: normal;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+
+    header p {
+      font-size: 14px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 1.25rem;
+      border-bottom: 0.5px solid var(--border);
+      padding-bottom: 0;
+    }
+
+    .tab {
+      padding: 7px 16px;
+      font-size: 13px;
+      color: var(--text-muted);
+      cursor: pointer;
+      border-radius: var(--radius-md) var(--radius-md) 0 0;
+      border: 0.5px solid transparent;
+      border-bottom: none;
+      margin-bottom: -1px;
+      font-family: var(--font-ui);
+    }
+
+    .tab.active {
+      background: var(--surface);
+      border-color: var(--border);
+      color: var(--text);
+    }
+
+    .tab:hover:not(.active) { color: var(--text); }
+
+    .card {
+      background: var(--surface);
+      border: 0.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.25rem;
+      margin-bottom: 1rem;
+    }
+
+    .label {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    input[type="text"], textarea {
+      width: 100%;
+      background: var(--surface2);
+      border: 0.5px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      font-size: 14px;
+      color: var(--text);
+      font-family: var(--font-ui);
+      resize: vertical;
+      margin-bottom: 1rem;
+    }
+
+    input[type="text"]:focus, textarea:focus {
+      outline: none;
+      border-color: var(--text-muted);
+    }
+
+    textarea { min-height: 140px; }
+
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+    button {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 18px;
+      border-radius: var(--radius-md);
+      border: 0.5px solid var(--border-strong);
+      background: transparent;
+      color: var(--text);
+      font-size: 13px;
+      cursor: pointer;
+      font-family: var(--font-ui);
+      transition: background 0.15s;
+    }
+
+    button:hover { background: var(--surface2); }
+    button:active { transform: scale(0.98); }
+
+    .btn-primary {
+      background: var(--text);
+      color: var(--bg);
+      border-color: transparent;
+    }
+
+    .btn-primary:hover { opacity: 0.85; background: var(--text); }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 14px;
+      border-radius: 99px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .badge-renewal  { background: var(--renewal-bg);  color: var(--renewal-text); }
+    .badge-update   { background: var(--update-bg);   color: var(--update-text); }
+    .badge-cancellation { background: var(--cancel-bg); color: var(--cancel-text); }
+    .badge-unknown  { background: var(--surface2); color: var(--text-muted); }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .metric {
+      background: var(--surface2);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+    }
+
+    .metric .metric-label { font-size: 11px; color: var(--text-muted); font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 6px; }
+    .metric .metric-val   { font-size: 22px; font-weight: 500; color: var(--text); }
+
+    .reason-box {
+      background: var(--surface2);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      font-size: 14px;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+
+    .spinner {
+      width: 13px; height: 13px;
+      border: 2px solid var(--border-strong);
+      border-top-color: var(--bg);
+      border-radius: 50%;
+      animation: spin 0.65s linear infinite;
+      display: inline-block;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .history-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 0.5px solid var(--border);
+    }
+
+    .history-item:last-child { border-bottom: none; }
+    .history-subject { font-size: 14px; color: var(--text); flex: 1; }
+    .history-reason  { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+    .empty { text-align: center; padding: 2.5rem 0; color: var(--text-muted); font-size: 14px; }
+    .empty i { font-size: 30px; display: block; margin-bottom: 8px; }
+
+    .about-section { font-size: 14px; color: var(--text-muted); line-height: 1.7; }
+    .about-section p { margin-bottom: 1rem; }
+    .about-cats { display: flex; flex-direction: column; gap: 10px; margin: 1rem 0; }
+    .about-cat  { display: flex; align-items: center; gap: 12px; }
+    .about-cat span { font-size: 13px; color: var(--text-muted); }
+
+    .api-note {
+      background: var(--surface2);
+      border-left: 3px solid var(--border-strong);
+      border-radius: 0 var(--radius-md) var(--radius-md) 0;
+      padding: 10px 14px;
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 1rem;
+    }
+
+    .api-note code {
+      font-family: monospace;
+      font-size: 12px;
+      background: var(--bg);
+      padding: 1px 5px;
+      border-radius: 4px;
+      color: var(--text);
+    }
+
+    #tab-history, #tab-about { display: none; }
+  </style>
+</head>
+<body>
+<div class="wrapper">
+  <header>
+    <h1>Email Classifier</h1>
+    <p>Paste an email or attachment text — Claude AI will categorize it as a renewal, update, or cancellation.</p>
+  </header>
+
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('classify')">Classify email</div>
+    <div class="tab" onclick="switchTab('history')">History (<span id="history-count">0</span>)</div>
+    <div class="tab" onclick="switchTab('about')">How it works</div>
+  </div>
+
+  <!-- CLASSIFY TAB -->
+  <div id="tab-classify">
+    <div class="card">
+      <div class="label">Subject line <span style="text-transform:none;letter-spacing:0;font-weight:400">(optional)</span></div>
+      <input type="text" id="subject-input" placeholder="e.g. Your subscription renews on June 1st" />
+      <div class="label">Email body / attachment text</div>
+      <textarea id="email-input" placeholder="Paste the full email or extracted text from a PDF/Word attachment here…"></textarea>
+    </div>
+
+    <div class="actions">
+      <button class="btn-primary" id="classify-btn" onclick="classify()">
+        <i class="ti ti-sparkles"></i> Classify email
+      </button>
+      <button onclick="loadSample()"><i class="ti ti-file-text"></i> Load sample</button>
+      <button onclick="clearAll()"><i class="ti ti-x"></i> Clear</button>
+    </div>
+
+    <div id="result-area" style="display:none; margin-top:1rem;">
+      <div class="card">
+        <div class="result-grid">
+          <div class="metric">
+            <div class="metric-label">Classification</div>
+            <span id="result-badge" class="badge">—</span>
+          </div>
+          <div class="metric">
+            <div class="metric-label">Confidence</div>
+            <div class="metric-val" id="result-confidence">—</div>
+          </div>
+        </div>
+        <div class="label">Explanation</div>
+        <div class="reason-box" id="result-reason">—</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HISTORY TAB -->
+  <div id="tab-history">
+    <div class="card">
+      <div id="history-list">
+        <div class="empty"><i class="ti ti-inbox"></i>No emails classified yet</div>
+      </div>
+    </div>
+    <button onclick="clearHistory()"><i class="ti ti-trash"></i> Clear history</button>
+  </div>
+
+  <!-- ABOUT TAB -->
+  <div id="tab-about">
+    <div class="card about-section">
+      <p>This tool calls the <strong>Claude API</strong> (claude-sonnet-4-20250514) with a structured prompt that classifies the email into one of three categories:</p>
+      <div class="about-cats">
+        <div class="about-cat"><span class="badge badge-renewal"><i class="ti ti-refresh"></i> Renewal</span><span>Contract or subscription being renewed or extended</span></div>
+        <div class="about-cat"><span class="badge badge-update"><i class="ti ti-edit"></i> Update</span><span>Change to terms, plan, payment info, or account details</span></div>
+        <div class="about-cat"><span class="badge badge-cancellation"><i class="ti ti-x"></i> Cancellation</span><span>Request or confirmation to end a service or subscription</span></div>
+      </div>
+      <p>The API returns a JSON object with the category, a confidence score (0–100%), and a short explanation. Classification history is saved in your browser session.</p>
+      <div class="api-note">
+        <strong>Note:</strong> This app requires an Anthropic API key. Replace <code>YOUR_API_KEY</code> in the JavaScript with your key from <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a>. Keep your key private — never commit it to a public repo. Use an environment variable or a backend proxy in production.
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const API_KEY = "YOUR_API_KEY"; // ← Replace with your Anthropic API key
+
+  const samples = [
+    {
+      subject: "Your annual plan renews on June 1st",
+      body: "Hi there,\n\nThis is a reminder that your Acme Pro annual subscription will automatically renew on June 1, 2026 for $299.00.\n\nYour card ending in 4242 will be charged. If you'd like to make changes before renewal, please visit your account settings.\n\nThank you for being a valued customer."
+    },
+    {
+      subject: "Important: Changes to your subscription plan",
+      body: "Dear Customer,\n\nWe're writing to inform you that we've updated our pricing plans effective July 1, 2026. Your current Basic plan will be transitioned to our new Starter plan, which includes additional features at the same monthly rate of $15.99.\n\nNo action is required on your part. Your billing details and payment method remain unchanged."
+    },
+    {
+      subject: "Cancellation request confirmed",
+      body: "Hello,\n\nWe've received your request to cancel your subscription to CloudSuite Business. Your account will remain active until the end of your current billing period on May 31, 2026, after which access will be disabled.\n\nWe're sorry to see you go. If you change your mind, you can reactivate your account at any time."
+    }
+  ];
+
+  let history = [];
+
+  function switchTab(tab) {
+    ['classify','history','about'].forEach(t => {
+      document.getElementById('tab-' + t).style.display = t === tab ? 'block' : 'none';
+      document.querySelectorAll('.tab')[['classify','history','about'].indexOf(t)].classList.toggle('active', t === tab);
+    });
+  }
+
+  function loadSample() {
+    const s = samples[Math.floor(Math.random() * samples.length)];
+    document.getElementById('subject-input').value = s.subject;
+    document.getElementById('email-input').value = s.body;
+    document.getElementById('result-area').style.display = 'none';
+  }
+
+  function clearAll() {
+    document.getElementById('subject-input').value = '';
+    document.getElementById('email-input').value = '';
+    document.getElementById('result-area').style.display = 'none';
+  }
+
+  function clearHistory() {
+    history = [];
+    renderHistory();
+  }
+
+  function renderHistory() {
+    document.getElementById('history-count').textContent = history.length;
+    const el = document.getElementById('history-list');
+    if (!history.length) {
+      el.innerHTML = '<div class="empty"><i class="ti ti-inbox"></i>No emails classified yet</div>';
+      return;
+    }
+    const catIcon = { Renewal: 'ti-refresh', Update: 'ti-edit', Cancellation: 'ti-x' };
+    el.innerHTML = history.map(h => `
+      <div class="history-item">
+        <div style="flex:1">
+          <div class="history-subject">${h.subject || '(no subject)'}</div>
+          <div class="history-reason">${h.reason}</div>
+        </div>
+        <span class="badge badge-${h.category.toLowerCase()}">
+          <i class="ti ${catIcon[h.category] || 'ti-help'}"></i> ${h.category}
+        </span>
+      </div>
+    `).join('');
+  }
+
+  async function classify() {
+    const subject = document.getElementById('subject-input').value.trim();
+    const body    = document.getElementById('email-input').value.trim();
+    if (!body) { alert('Please paste some email content first.'); return; }
+
+    const btn = document.getElementById('classify-btn');
+    btn.disabled = true;
+    btn.innerHTML = '<div class="spinner"></div> Analyzing…';
+    document.getElementById('result-area').style.display = 'none';
+
+    const prompt = `You are an email classifier for a business workflow. Classify the following email as exactly one of: Renewal, Update, or Cancellation.
+
+Definitions:
+- Renewal: The email is about renewing, extending, or auto-renewing a subscription, contract, or service.
+- Update: The email is about a change or modification to an existing subscription, plan, account details, terms, or payment method.
+- Cancellation: The email is about cancelling or terminating a subscription, contract, or service.
+
+${subject ? `Subject: ${subject}\n` : ''}Email body:
+${body}
+
+Respond with ONLY a JSON object in this exact format, no markdown, no extra text:
+{"category": "Renewal|Update|Cancellation", "confidence": 0-100, "reason": "One sentence explanation."}`;
+
+    try {
+      const response = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-api-key": API_KEY,
+          "anthropic-version": "2023-06-01",
+          "anthropic-dangerous-allow-browser": "true"
+        },
+        body: JSON.stringify({
+          model: "claude-sonnet-4-20250514",
+          max_tokens: 300,
+          messages: [{ role: "user", content: prompt }]
+        })
+      });
+
+      const data = await response.json();
+      if (data.error) throw new Error(data.error.message);
+
+      const text   = data.content.map(i => i.text || '').join('').trim();
+      const clean  = text.replace(/```json|```/g, '').trim();
+      const parsed = JSON.parse(clean);
+
+      const cat  = parsed.category || 'Unknown';
+      const conf = Math.round(parsed.confidence || 0);
+      const reason = parsed.reason || '';
+
+      const iconMap = { Renewal: 'ti-refresh', Update: 'ti-edit', Cancellation: 'ti-x' };
+      const clsMap  = { Renewal: 'renewal',    Update: 'update',  Cancellation: 'cancellation' };
+
+      document.getElementById('result-badge').className = `badge badge-${clsMap[cat] || 'unknown'}`;
+      document.getElementById('result-badge').innerHTML = `<i class="ti ${iconMap[cat] || 'ti-help'}"></i> ${cat}`;
+      document.getElementById('result-confidence').textContent = conf + '%';
+      document.getElementById('result-reason').textContent = reason;
+      document.getElementById('result-area').style.display = 'block';
+
+      history.unshift({ subject: subject || body.slice(0, 60) + '…', category: cat, reason, confidence: conf });
+      renderHistory();
+
+    } catch (err) {
+      alert('Error: ' + err.message);
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="ti ti-sparkles"></i> Classify email';
+    }
+  }
+</script>
+</body>
+</html>
